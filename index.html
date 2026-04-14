@@ -1,231 +1,1081 @@
 <!DOCTYPE html>
 <html lang="id" class="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VSA Vision Terminal</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        darkBg: '#0F172A',
-                        darkCard: '#1E293B',
-                        brandBlue: '#3B82F6',
-                        inflowGreen: '#10B981',
-                        outflowRed: '#EF4444'
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        /* Custom Scrollbar for Terminal feel */
-        ::-webkit-scrollbar { width: 8px; }
-        ::-webkit-scrollbar-track { background: #0F172A; }
-        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #475569; }
-        .glass-panel { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VSA Vision Terminal — Bandar Detector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#040D1A;
+  --bg1:#071224;
+  --bg2:#0A1A30;
+  --bg3:#0F2040;
+  --card:#0C1829;
+  --card2:#0E1E35;
+  --border:#1A3050;
+  --border2:#234060;
+  --blue:#2196F3;
+  --blue2:#1565C0;
+  --cyan:#00BCD4;
+  --green:#00E676;
+  --green2:#00C853;
+  --red:#FF1744;
+  --red2:#D50000;
+  --yellow:#FFD600;
+  --text:#C8D8E8;
+  --text2:#7A9AB5;
+  --text3:#3D5A70;
+  --white:#E8F4FF;
+  --scanline: rgba(0,180,255,0.03);
+  --glow-blue: 0 0 20px rgba(33,150,243,0.3);
+  --glow-green: 0 0 20px rgba(0,230,118,0.3);
+  --glow-red: 0 0 20px rgba(255,23,68,0.3);
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;overflow-x:hidden}
+body{background:
+  repeating-linear-gradient(0deg,transparent,transparent 2px,var(--scanline) 2px,var(--scanline) 4px),
+  radial-gradient(ellipse at 20% 0%,rgba(33,150,243,0.08) 0%,transparent 50%),
+  radial-gradient(ellipse at 80% 100%,rgba(0,188,212,0.06) 0%,transparent 50%),
+  var(--bg)}
+
+/* HEADER */
+#header{
+  position:sticky;top:0;z-index:100;
+  background:rgba(4,13,26,0.92);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  padding:0 24px;
+  height:60px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.logo{display:flex;align-items:center;gap:10px;font-family:'Space Mono',monospace;font-size:15px;font-weight:700;color:var(--white);letter-spacing:1px}
+.logo-dot{width:8px;height:8px;border-radius:50%;background:var(--blue);box-shadow:var(--glow-blue);animation:pulse 2s infinite}
+.logo-tag{font-size:9px;font-weight:400;color:var(--blue);letter-spacing:2px;background:rgba(33,150,243,0.1);border:1px solid rgba(33,150,243,0.3);padding:2px 8px;border-radius:3px;font-family:'Space Mono',monospace}
+.header-right{display:flex;align-items:center;gap:12px}
+#apiKey{
+  width:280px;height:34px;
+  background:var(--bg2);border:1px solid var(--border);border-radius:5px;
+  padding:0 12px;font-size:12px;font-family:'Space Mono',monospace;
+  color:var(--text);outline:none;transition:.2s
+}
+#apiKey:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(33,150,243,0.15)}
+#apiKey::placeholder{color:var(--text3)}
+.btn-key{
+  height:34px;padding:0 12px;
+  background:rgba(33,150,243,0.1);border:1px solid rgba(33,150,243,0.3);
+  border-radius:5px;color:var(--blue);font-size:11px;font-family:'Space Mono',monospace;
+  cursor:pointer;text-decoration:none;display:flex;align-items:center;gap:6px;
+  transition:.2s;white-space:nowrap
+}
+.btn-key:hover{background:rgba(33,150,243,0.2);border-color:var(--blue)}
+.status-bar{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text3);font-family:'Space Mono',monospace}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--text3);transition:.3s}
+.status-dot.active{background:var(--green);box-shadow:var(--glow-green)}
+
+/* MAIN LAYOUT */
+#main{max-width:1400px;margin:0 auto;padding:24px;display:grid;grid-template-columns:360px 1fr;gap:20px}
+
+/* PANELS */
+.panel{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:10px;
+  overflow:hidden;
+  position:relative;
+}
+.panel::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--blue),transparent);opacity:.5
+}
+.panel-header{
+  padding:12px 16px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:8px;
+  font-family:'Space Mono',monospace;font-size:10px;
+  letter-spacing:2px;color:var(--text2);text-transform:uppercase;
+}
+.panel-header-icon{width:16px;height:16px;opacity:.7}
+.panel-body{padding:16px}
+
+/* DROP ZONE */
+#dropZone{
+  border:2px dashed var(--border2);border-radius:8px;
+  padding:30px 20px;text-align:center;cursor:pointer;
+  transition:.3s;position:relative;overflow:hidden;
+  background:rgba(10,26,48,0.5);min-height:180px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+#dropZone:hover,#dropZone.drag-over{border-color:var(--blue);background:rgba(33,150,243,0.05)}
+#fileInput{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+#uploadIcon{width:44px;height:44px;margin-bottom:12px;opacity:.4}
+.upload-text{font-size:13px;color:var(--text2)}
+.upload-sub{font-size:11px;color:var(--text3);margin-top:4px;font-family:'Space Mono',monospace}
+#imagePreview{display:none;width:100%;height:auto;max-height:200px;object-fit:contain;border-radius:6px}
+#previewWrap{display:none;position:relative}
+.preview-remove{
+  position:absolute;top:6px;right:6px;width:24px;height:24px;
+  background:rgba(255,23,68,0.8);border-radius:50%;border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;
+  transition:.2s
+}
+.preview-remove:hover{background:var(--red)}
+
+/* ANALYZE BUTTON */
+#analyzeBtn{
+  width:100%;height:44px;margin-top:14px;
+  background:linear-gradient(135deg,var(--blue2),var(--blue));
+  border:none;border-radius:7px;color:#fff;
+  font-size:13px;font-weight:600;font-family:'DM Sans',sans-serif;
+  cursor:pointer;transition:.2s;display:flex;align-items:center;justify-content:center;gap:8px;
+  box-shadow:0 4px 20px rgba(33,150,243,0.3);letter-spacing:.5px
+}
+#analyzeBtn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 28px rgba(33,150,243,0.45)}
+#analyzeBtn:active:not(:disabled){transform:translateY(0)}
+#analyzeBtn:disabled{opacity:.5;cursor:not-allowed}
+
+/* HISTORY */
+#historyList{max-height:200px;overflow-y:auto}
+#historyList::-webkit-scrollbar{width:4px}
+#historyList::-webkit-scrollbar-track{background:transparent}
+#historyList::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+.history-item{
+  padding:8px 10px;border-radius:6px;margin-bottom:6px;cursor:pointer;
+  background:var(--bg2);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;transition:.2s;
+  font-size:11px;font-family:'Space Mono',monospace
+}
+.history-item:hover{border-color:var(--blue);background:rgba(33,150,243,0.05)}
+.h-fase{padding:2px 8px;border-radius:3px;font-size:10px}
+.h-time{color:var(--text3);font-size:10px}
+.empty-history{color:var(--text3);font-size:12px;text-align:center;padding:20px;font-family:'Space Mono',monospace}
+
+/* RIGHT COLUMN */
+#right-col{display:flex;flex-direction:column;gap:20px}
+
+/* LOADING */
+#loadingPanel{
+  display:none;
+  background:var(--card);border:1px solid var(--border);border-radius:10px;
+  padding:40px 20px;text-align:center;
+}
+.spinner{
+  width:48px;height:48px;border:3px solid var(--border2);
+  border-top-color:var(--blue);border-radius:50%;
+  animation:spin .8s linear infinite;margin:0 auto 16px
+}
+.loading-txt{font-family:'Space Mono',monospace;font-size:12px;color:var(--text2)}
+.loading-step{font-size:11px;color:var(--text3);margin-top:6px;animation:blink 1.2s infinite}
+#loadingProgress{height:3px;background:var(--border);border-radius:3px;margin-top:16px;overflow:hidden}
+#loadingBar{height:100%;background:linear-gradient(90deg,var(--blue),var(--cyan));width:0%;transition:width .4s;border-radius:3px}
+
+/* DASHBOARD */
+#dashboard{display:none}
+
+/* METRICS ROW */
+.metrics-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+.metric-card{
+  background:var(--card);border:1px solid var(--border);border-radius:10px;
+  padding:14px 16px;position:relative;overflow:hidden;transition:.2s
+}
+.metric-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px}
+.metric-card.green::after{background:linear-gradient(90deg,transparent,var(--green),transparent)}
+.metric-card.red::after{background:linear-gradient(90deg,transparent,var(--red),transparent)}
+.metric-card.neutral::after{background:linear-gradient(90deg,transparent,var(--blue),transparent)}
+.metric-label{font-size:10px;letter-spacing:2px;color:var(--text3);font-family:'Space Mono',monospace;text-transform:uppercase;margin-bottom:8px}
+.metric-value{font-size:22px;font-weight:600;font-family:'Space Mono',monospace;letter-spacing:-1px}
+.metric-value.green{color:var(--green);text-shadow:0 0 20px rgba(0,230,118,0.4)}
+.metric-value.red{color:var(--red);text-shadow:0 0 20px rgba(255,23,68,0.4)}
+.metric-value.neutral{color:var(--white)}
+.metric-sub{font-size:10px;color:var(--text3);margin-top:4px;font-family:'Space Mono',monospace}
+
+/* FASE BADGE */
+.fase-row{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.fase-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:7px 16px;border-radius:6px;font-family:'Space Mono',monospace;font-size:12px;font-weight:700;
+  letter-spacing:1px;text-transform:uppercase;border:1px solid;
+}
+.fase-badge.akumulasi{background:rgba(33,150,243,0.1);border-color:rgba(33,150,243,0.4);color:#64B5F6}
+.fase-badge.markup{background:rgba(255,214,0,0.1);border-color:rgba(255,214,0,0.4);color:#FFD600}
+.fase-badge.distribusi{background:rgba(255,152,0,0.1);border-color:rgba(255,152,0,0.4);color:#FFA726}
+.fase-badge.markdown{background:rgba(255,23,68,0.1);border-color:rgba(255,23,68,0.4);color:#FF5252}
+.fase-badge.unknown{background:rgba(120,120,120,0.1);border-color:rgba(120,120,120,0.3);color:var(--text2)}
+.fase-dot{width:8px;height:8px;border-radius:50%}
+.fase-dot.akumulasi{background:#64B5F6;box-shadow:0 0 8px #64B5F6}
+.fase-dot.markup{background:#FFD600;box-shadow:0 0 8px #FFD600;animation:pulse 1.5s infinite}
+.fase-dot.distribusi{background:#FFA726;box-shadow:0 0 8px #FFA726;animation:pulse 1s infinite}
+.fase-dot.markdown{background:#FF5252;box-shadow:0 0 8px #FF5252}
+
+/* WYCKOFF DIAGRAM */
+.wyckoff-container{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:20px}
+.wyckoff-header{padding:12px 16px;border-bottom:1px solid var(--border);font-family:'Space Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--text2);text-transform:uppercase;display:flex;align-items:center;justify-content:space-between}
+.wyckoff-body{padding:16px}
+#wyckoffDiagram{width:100%;height:100px;position:relative}
+
+/* ANALISIS BOX */
+.analisis-box{
+  background:var(--bg2);border:1px solid var(--border);border-left:3px solid var(--blue);
+  border-radius:8px;padding:16px;font-size:13px;line-height:1.8;
+  color:var(--text);font-family:'DM Sans',sans-serif;
+  margin-bottom:16px;position:relative
+}
+.analisis-label{font-size:10px;letter-spacing:2px;color:var(--blue);font-family:'Space Mono',monospace;text-transform:uppercase;margin-bottom:10px;display:block}
+
+/* SIGNAL BOX */
+.signal-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+.signal-card{
+  background:var(--card);border:1px solid var(--border);border-radius:8px;
+  padding:12px 14px;
+}
+.signal-title{font-size:10px;letter-spacing:1.5px;color:var(--text3);font-family:'Space Mono',monospace;text-transform:uppercase;margin-bottom:8px}
+.signal-badge{
+  display:inline-block;padding:4px 12px;border-radius:4px;font-size:11px;font-family:'Space Mono',monospace;font-weight:700
+}
+.signal-badge.buy{background:rgba(0,230,118,0.15);color:var(--green);border:1px solid rgba(0,230,118,0.3)}
+.signal-badge.sell{background:rgba(255,23,68,0.15);color:var(--red);border:1px solid rgba(255,23,68,0.3)}
+.signal-badge.wait{background:rgba(255,214,0,0.12);color:var(--yellow);border:1px solid rgba(255,214,0,0.25)}
+.signal-badge.neutral{background:rgba(120,140,160,0.15);color:var(--text2);border:1px solid var(--border)}
+
+/* DATA TABLE */
+.data-table-wrap{overflow-x:auto;margin-bottom:20px}
+.data-table{width:100%;border-collapse:collapse;font-family:'Space Mono',monospace;font-size:11px}
+.data-table th{text-align:left;padding:8px 12px;color:var(--text3);font-size:9px;letter-spacing:2px;text-transform:uppercase;border-bottom:1px solid var(--border);background:var(--bg2)}
+.data-table td{padding:8px 12px;border-bottom:1px solid rgba(26,48,80,0.5);vertical-align:middle}
+.data-table tr:last-child td{border-bottom:none}
+.data-table tr:hover td{background:rgba(33,150,243,0.04)}
+.td-green{color:var(--green)}
+.td-red{color:var(--red)}
+.td-white{color:var(--white)}
+.td-muted{color:var(--text3)}
+
+/* CHART BARS */
+.flow-chart{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:20px}
+.flow-chart-header{padding:12px 16px;border-bottom:1px solid var(--border);font-family:'Space Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--text2);text-transform:uppercase;display:flex;align-items:center;justify-content:space-between}
+.flow-chart-body{padding:16px}
+#barCanvas{width:100%;height:120px}
+.bar-chart{display:flex;align-items:flex-end;gap:4px;height:100px;padding-bottom:20px;position:relative;overflow:hidden}
+.bar-chart::after{content:'';position:absolute;bottom:20px;left:0;right:0;height:1px;background:var(--border)}
+.bar{flex:1;border-radius:3px 3px 0 0;min-width:6px;transition:.4s;position:relative;cursor:pointer;max-width:30px}
+.bar-tooltip{
+  display:none;position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);
+  background:var(--bg3);border:1px solid var(--border2);border-radius:4px;padding:4px 8px;
+  font-family:'Space Mono',monospace;font-size:9px;color:var(--white);white-space:nowrap;z-index:10
+}
+.bar:hover .bar-tooltip{display:block}
+.bar-label{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:9px;color:var(--text3);font-family:'Space Mono',monospace;white-space:nowrap}
+.bar.inflow{background:linear-gradient(to top,rgba(0,200,83,0.3),rgba(0,230,118,0.7))}
+.bar.inflow:hover{background:linear-gradient(to top,rgba(0,200,83,0.5),var(--green))}
+.bar.outflow{background:linear-gradient(to top,rgba(213,0,0,0.3),rgba(255,23,68,0.7))}
+.bar.outflow:hover{background:linear-gradient(to top,rgba(213,0,0,0.5),var(--red))}
+
+/* COPY & EXPORT */
+.actions-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn-action{
+  height:32px;padding:0 14px;
+  background:var(--bg2);border:1px solid var(--border);border-radius:5px;
+  color:var(--text2);font-size:11px;font-family:'Space Mono',monospace;
+  cursor:pointer;transition:.2s;display:flex;align-items:center;gap:6px
+}
+.btn-action:hover{border-color:var(--blue);color:var(--blue);background:rgba(33,150,243,0.06)}
+.btn-action.danger:hover{border-color:var(--red);color:var(--red)}
+
+/* TOAST */
+#toast{
+  position:fixed;bottom:24px;right:24px;z-index:1000;
+  background:var(--card2);border:1px solid var(--border2);border-radius:8px;
+  padding:12px 20px;font-family:'Space Mono',monospace;font-size:12px;color:var(--white);
+  display:none;align-items:center;gap:8px;
+  animation:slideIn .3s ease;box-shadow:0 8px 32px rgba(0,0,0,.5)
+}
+#toast.show{display:flex}
+
+/* EMPTY STATE */
+#emptyState{
+  background:var(--card);border:1px solid var(--border);border-radius:10px;
+  padding:60px 20px;text-align:center;
+}
+.empty-icon{width:56px;height:56px;margin:0 auto 16px;opacity:.2}
+.empty-title{font-family:'Space Mono',monospace;font-size:14px;color:var(--text2);margin-bottom:8px}
+.empty-sub{font-size:12px;color:var(--text3);line-height:1.7}
+
+/* RISK METER */
+.risk-section{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:20px}
+.risk-label{font-family:'Space Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--text2);text-transform:uppercase;margin-bottom:12px}
+.risk-bar-outer{height:8px;background:var(--bg2);border-radius:4px;overflow:hidden;margin-bottom:6px;position:relative}
+#riskBar{height:100%;border-radius:4px;transition:width .6s ease,background .6s ease;width:0%}
+.risk-ticks{display:flex;justify-content:space-between;font-size:9px;color:var(--text3);font-family:'Space Mono',monospace}
+
+/* ANIMATIONS */
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes slideIn{from{transform:translateX(30px);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes fadeUp{from{transform:translateY(12px);opacity:0}to{transform:translateY(0);opacity:1}}
+.fade-up{animation:fadeUp .4s ease both}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* RESPONSIVE */
+@media(max-width:900px){#main{grid-template-columns:1fr}.metrics-row{grid-template-columns:1fr 1fr}.signal-grid{grid-template-columns:1fr}}
+@media(max-width:600px){#apiKey{width:180px}.metrics-row{grid-template-columns:1fr}}
+
+/* RAW JSON COLLAPSIBLE */
+#jsonSection{display:none}
+.json-pre{
+  background:var(--bg);border:1px solid var(--border);border-radius:6px;
+  padding:12px 14px;font-family:'Space Mono',monospace;font-size:10px;
+  color:var(--text2);overflow-x:auto;line-height:1.7;max-height:200px;overflow-y:auto
+}
+details summary{cursor:pointer;font-family:'Space Mono',monospace;font-size:11px;color:var(--text3);padding:8px 0;user-select:none}
+details summary:hover{color:var(--text2)}
+
+/* TABS */
+.tab-row{display:flex;gap:4px;margin-bottom:16px;border-bottom:1px solid var(--border);padding-bottom:0}
+.tab{
+  padding:8px 16px;font-size:11px;font-family:'Space Mono',monospace;
+  cursor:pointer;color:var(--text3);border-bottom:2px solid transparent;
+  margin-bottom:-1px;transition:.2s;letter-spacing:.5px
+}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.tab:hover:not(.active){color:var(--text2)}
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+/* GRID LINES DECORATION */
+.grid-deco{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.03;
+  background-image:linear-gradient(var(--blue) 1px,transparent 1px),linear-gradient(90deg,var(--blue) 1px,transparent 1px);
+  background-size:60px 60px}
+</style>
 </head>
-<body class="bg-darkBg text-slate-300 font-sans min-h-screen flex flex-col antialiased">
+<body>
 
-    <header class="glass-panel border-b border-slate-700 p-4 sticky top-0 z-10">
-        <div class="max-w-6xl mx-auto flex justify-between items-center">
-            <h1 class="text-xl font-bold text-white flex items-center gap-2">
-                <span class="w-3 h-3 rounded-full bg-brandBlue animate-pulse"></span>
-                VSA Vision Terminal
-            </h1>
-            <div class="flex items-center gap-3">
-                <input type="password" id="apiKey" placeholder="Masukkan Gemini API Key..." class="bg-slate-800 border border-slate-600 rounded px-3 py-1.5 text-sm text-white focus:outline-none focus:border-brandBlue transition" w-64>
-                <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-xs text-brandBlue hover:underline">Get Key</a>
-            </div>
+<div class="grid-deco"></div>
+
+<header id="header">
+  <div class="logo">
+    <span class="logo-dot"></span>
+    VSA VISION TERMINAL
+    <span class="logo-tag">BANDAR DETECTOR</span>
+  </div>
+  <div class="header-right">
+    <div class="status-bar">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText" style="font-size:10px">STANDBY</span>
+    </div>
+    <input type="password" id="apiKey" placeholder="Gemini API Key..." autocomplete="off">
+    <a href="https://aistudio.google.com/app/apikey" target="_blank" class="btn-key">
+      <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+      GET KEY
+    </a>
+  </div>
+</header>
+
+<div id="main">
+  <!-- LEFT PANEL -->
+  <div style="display:flex;flex-direction:column;gap:16px;position:relative;z-index:1">
+
+    <!-- Upload Panel -->
+    <div class="panel">
+      <div class="panel-header">
+        <svg class="panel-header-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        Input Data Transaksi
+      </div>
+      <div class="panel-body">
+        <div id="dropZone">
+          <input type="file" id="fileInput" accept="image/*">
+          <div id="uploadPlaceholder">
+            <svg id="uploadIcon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+            <p class="upload-text">Klik atau seret gambar ke sini</p>
+            <p class="upload-sub">Broker Summary · PNG / JPG / WEBP</p>
+          </div>
+          <div id="previewWrap">
+            <img id="imagePreview" alt="Preview">
+            <button class="preview-remove" id="removeBtn" type="button">✕</button>
+          </div>
         </div>
-    </header>
+        <button id="analyzeBtn" type="button">
+          <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          ANALISIS SIKLUS BANDAR
+        </button>
+        <div style="margin-top:12px;padding:10px;background:var(--bg2);border-radius:6px;border:1px solid var(--border)">
+          <div style="font-size:10px;letter-spacing:1.5px;color:var(--text3);font-family:'Space Mono',monospace;margin-bottom:8px">MODEL</div>
+          <select id="modelSelect" style="background:var(--card);border:1px solid var(--border);color:var(--text);font-family:'Space Mono',monospace;font-size:11px;padding:5px 8px;border-radius:5px;width:100%;outline:none">
+            <option value="gemini-2.5-flash-preview-05-20">Gemini 2.5 Flash (Rekomendasi)</option>
+            <option value="gemini-2.0-flash">Gemini 2.0 Flash</option>
+            <option value="gemini-1.5-flash">Gemini 1.5 Flash</option>
+            <option value="gemini-1.5-pro">Gemini 1.5 Pro (Akurasi Max)</option>
+          </select>
+        </div>
+      </div>
+    </div>
 
-    <main class="flex-grow max-w-6xl mx-auto w-full p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        <div class="lg:col-span-1 space-y-4">
-            <div class="glass-panel rounded-xl p-5 shadow-lg">
-                <h2 class="text-sm font-semibold text-slate-400 mb-3 uppercase tracking-wider">Input Data Transaksi</h2>
-                
-                <div id="dropZone" class="border-2 border-dashed border-slate-600 rounded-lg p-8 text-center cursor-pointer hover:border-brandBlue hover:bg-slate-800/50 transition relative overflow-hidden">
-                    <input type="file" id="fileInput" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" accept="image/*">
-                    <div id="uploadPlaceholder">
-                        <svg class="mx-auto h-10 w-10 text-slate-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
-                        <p class="text-sm font-medium">Klik atau Tarik Gambar ke sini</p>
-                        <p class="text-xs text-slate-500 mt-1">Format Broker Summary (PNG, JPG)</p>
-                    </div>
-                    <img id="imagePreview" class="hidden w-full h-auto rounded shadow-md object-contain max-h-64 mx-auto" />
-                </div>
+    <!-- Panduan Panel -->
+    <div class="panel">
+      <div class="panel-header">
+        <svg class="panel-header-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        Panduan Fase Wyckoff
+      </div>
+      <div class="panel-body" style="space-y:8px">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;align-items:flex-start;gap:10px;padding:8px;background:var(--bg2);border-radius:6px;border-left:2px solid #64B5F6">
+            <div style="width:8px;height:8px;border-radius:50%;background:#64B5F6;flex-shrink:0;margin-top:3px"></div>
+            <div><div style="font-size:11px;font-weight:600;color:#64B5F6;font-family:'Space Mono',monospace">AKUMULASI</div><div style="font-size:11px;color:var(--text3);line-height:1.5;margin-top:2px">Bandar diam-diam mengumpulkan saham. Volume rendah–sedang. Harga sideways.</div></div>
+          </div>
+          <div style="display:flex;align-items:flex-start;gap:10px;padding:8px;background:var(--bg2);border-radius:6px;border-left:2px solid #FFD600">
+            <div style="width:8px;height:8px;border-radius:50%;background:#FFD600;flex-shrink:0;margin-top:3px;animation:pulse 1.5s infinite"></div>
+            <div><div style="font-size:11px;font-weight:600;color:#FFD600;font-family:'Space Mono',monospace">MARKUP / POM-POM</div><div style="font-size:11px;color:var(--text3);line-height:1.5;margin-top:2px">Harga meledak, FOMO ritel masuk besar. Inflow spike ekstrem.</div></div>
+          </div>
+          <div style="display:flex;align-items:flex-start;gap:10px;padding:8px;background:var(--bg2);border-radius:6px;border-left:2px solid #FFA726">
+            <div style="width:8px;height:8px;border-radius:50%;background:#FFA726;flex-shrink:0;margin-top:3px;animation:pulse 1s infinite"></div>
+            <div><div style="font-size:11px;font-weight:600;color:#FFA726;font-family:'Space Mono',monospace">DISTRIBUSI</div><div style="font-size:11px;color:var(--text3);line-height:1.5;margin-top:2px">Bandar jual ke ritel yang FOMO. Volume tinggi tapi harga stagnan.</div></div>
+          </div>
+          <div style="display:flex;align-items:flex-start;gap:10px;padding:8px;background:var(--bg2);border-radius:6px;border-left:2px solid #FF5252">
+            <div style="width:8px;height:8px;border-radius:50%;background:#FF5252;flex-shrink:0;margin-top:3px"></div>
+            <div><div style="font-size:11px;font-weight:600;color:#FF5252;font-family:'Space Mono',monospace">MARKDOWN</div><div style="font-size:11px;color:var(--text3);line-height:1.5;margin-top:2px">Bandar sudah exit. Harga longsor, outflow dominan. Hindari entry.</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
 
-                <button id="analyzeBtn" class="w-full mt-4 bg-brandBlue hover:bg-blue-600 text-white font-medium py-2.5 rounded shadow-lg transition flex justify-center items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-                    Analisis Siklus Bandar
-                </button>
-            </div>
+    <!-- History Panel -->
+    <div class="panel">
+      <div class="panel-header" style="justify-content:space-between">
+        <div style="display:flex;align-items:center;gap:8px">
+          <svg class="panel-header-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          Riwayat Analisis
+        </div>
+        <button onclick="clearHistory()" class="btn-action danger" style="height:22px;font-size:9px;padding:0 8px">HAPUS</button>
+      </div>
+      <div class="panel-body" style="padding:10px">
+        <div id="historyList"><div class="empty-history">Belum ada riwayat analisis</div></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div id="right-col" style="position:relative;z-index:1">
+
+    <!-- Loading -->
+    <div id="loadingPanel">
+      <div class="spinner"></div>
+      <div class="loading-txt">AI sedang membaca dan memproses data visual...</div>
+      <div class="loading-step" id="loadingStep">Menginisialisasi koneksi Gemini</div>
+      <div id="loadingProgress"><div id="loadingBar"></div></div>
+    </div>
+
+    <!-- Empty State -->
+    <div id="emptyState">
+      <svg class="empty-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+      <div class="empty-title">TERMINAL SIAP</div>
+      <div class="empty-sub">Upload gambar broker summary<br>dan masukkan API Key untuk memulai analisis VSA.<br><br><span style="color:var(--blue)">Powered by Gemini 2.5 Flash Vision</span></div>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="dashboard">
+
+      <!-- Metrics Row -->
+      <div class="metrics-row fade-up">
+        <div class="metric-card green">
+          <div class="metric-label">Total Inflow (Ritel FOMO)</div>
+          <div class="metric-value green" id="resInflow">—</div>
+          <div class="metric-sub" id="resInflowPct">—</div>
+        </div>
+        <div class="metric-card red">
+          <div class="metric-label">Total Outflow (Distribusi)</div>
+          <div class="metric-value red" id="resOutflow">—</div>
+          <div class="metric-sub" id="resOutflowPct">—</div>
+        </div>
+        <div class="metric-card neutral">
+          <div class="metric-label">Net Flow Bersih</div>
+          <div class="metric-value" id="resNetflow" style="color:var(--white)">—</div>
+          <div class="metric-sub" id="resNetflowLabel">—</div>
+        </div>
+      </div>
+
+      <!-- Fase + Aksi Row -->
+      <div class="fase-row fade-up" style="animation-delay:.05s;justify-content:space-between;align-items:center">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="font-size:11px;color:var(--text3);font-family:'Space Mono',monospace">FASE TERDETEKSI:</span>
+          <span class="fase-badge unknown" id="resFaseBadge"><span class="fase-dot unknown" id="resFaseDot"></span><span id="resFaseTxt">—</span></span>
+        </div>
+        <div class="actions-row" style="margin:0">
+          <button class="btn-action" onclick="copyAnalysis()">⎘ COPY</button>
+          <button class="btn-action" onclick="exportJSON()">↓ JSON</button>
+          <button class="btn-action" onclick="shareReport()">⬡ SHARE</button>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tab-row">
+        <div class="tab active" data-tab="overview">OVERVIEW</div>
+        <div class="tab" data-tab="chart">FLOW CHART</div>
+        <div class="tab" data-tab="data">RAW DATA</div>
+      </div>
+
+      <!-- Tab: Overview -->
+      <div class="tab-content active" id="tab-overview">
+
+        <!-- Risk Meter -->
+        <div class="risk-section fade-up" style="animation-delay:.1s">
+          <div class="risk-label">⚠ Indikator Risiko Distribusi</div>
+          <div class="risk-bar-outer">
+            <div id="riskBar"></div>
+          </div>
+          <div class="risk-ticks">
+            <span>AMAN</span><span>WASPADA</span><span>BAHAYA</span>
+          </div>
+          <div id="riskDesc" style="font-size:11px;color:var(--text3);font-family:'Space Mono',monospace;margin-top:8px"></div>
         </div>
 
-        <div class="lg:col-span-2 space-y-6">
-            
-            <div id="loadingIndicator" class="hidden glass-panel rounded-xl p-8 flex flex-col items-center justify-center space-y-4 animate-pulse h-full">
-                <div class="w-12 h-12 border-4 border-slate-600 border-t-brandBlue rounded-full animate-spin"></div>
-                <p class="text-slate-400 font-mono text-sm">AI sedang mengekstrak dan menghitung data piksel...</p>
-            </div>
-
-            <div id="resultsDashboard" class="hidden space-y-6">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div class="glass-panel p-5 rounded-xl border-t-4 border-t-inflowGreen shadow-lg">
-                        <p class="text-xs text-slate-400 font-semibold mb-1">TOTAL INFLOW (RITEL FOMO)</p>
-                        <h3 id="resInflow" class="text-2xl font-bold text-inflowGreen">Rp 0</h3>
-                    </div>
-                    <div class="glass-panel p-5 rounded-xl border-t-4 border-t-outflowRed shadow-lg">
-                        <p class="text-xs text-slate-400 font-semibold mb-1">TOTAL OUTFLOW (DISTRIBUSI)</p>
-                        <h3 id="resOutflow" class="text-2xl font-bold text-outflowRed">Rp 0</h3>
-                    </div>
-                    <div class="glass-panel p-5 rounded-xl shadow-lg border border-slate-700">
-                        <p class="text-xs text-slate-400 font-semibold mb-1">NET FLOW</p>
-                        <h3 id="resNetflow" class="text-2xl font-bold text-white">Rp 0</h3>
-                    </div>
-                </div>
-
-                <div class="glass-panel p-6 rounded-xl shadow-lg">
-                    <h2 class="text-lg font-bold text-white mb-4 border-b border-slate-700 pb-2">Kesimpulan Algoritma AI</h2>
-                    <div class="space-y-4">
-                        <div>
-                            <span class="text-sm text-slate-400 block mb-1">Fase Siklus Terdeteksi:</span>
-                            <span id="resFase" class="px-3 py-1 rounded bg-slate-800 text-brandBlue font-mono font-bold border border-slate-600">MENUNGGU DATA...</span>
-                        </div>
-                        <div class="bg-slate-800/50 p-4 rounded text-sm text-slate-300 leading-relaxed font-mono border border-slate-700">
-                            <p id="resAnalisis">Analisis komprehensif akan muncul di sini setelah gambar diproses.</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <!-- Signal Grid -->
+        <div class="signal-grid fade-up" style="animation-delay:.12s">
+          <div class="signal-card">
+            <div class="signal-title">Sinyal Entry</div>
+            <div class="signal-badge neutral" id="sigEntry">—</div>
+          </div>
+          <div class="signal-card">
+            <div class="signal-title">Sinyal Exit / TP</div>
+            <div class="signal-badge neutral" id="sigExit">—</div>
+          </div>
+          <div class="signal-card">
+            <div class="signal-title">Tren Dominan</div>
+            <div class="signal-badge neutral" id="sigTren">—</div>
+          </div>
+          <div class="signal-card">
+            <div class="signal-title">Kekuatan Bandar</div>
+            <div class="signal-badge neutral" id="sigBandar">—</div>
+          </div>
         </div>
-    </main>
 
-    <script>
-        const fileInput = document.getElementById('fileInput');
-        const imagePreview = document.getElementById('imagePreview');
-        const uploadPlaceholder = document.getElementById('uploadPlaceholder');
-        const analyzeBtn = document.getElementById('analyzeBtn');
-        const apiKeyInput = document.getElementById('apiKey');
-        const loadingIndicator = document.getElementById('loadingIndicator');
-        const resultsDashboard = document.getElementById('resultsDashboard');
+        <!-- Analisis Teks -->
+        <div class="analisis-box fade-up" style="animation-delay:.15s">
+          <span class="analisis-label">◈ Kesimpulan Algoritma AI</span>
+          <div id="resAnalisis">—</div>
+        </div>
 
-        let currentBase64Image = null;
+        <!-- Rekomendasi Aksi -->
+        <div class="analisis-box fade-up" style="animation-delay:.18s;border-left-color:var(--yellow)">
+          <span class="analisis-label" style="color:var(--yellow)">◎ Rekomendasi Tindakan</span>
+          <div id="resRekomendasi">—</div>
+        </div>
 
-        // Handle Image Upload
-        fileInput.addEventListener('change', function(e) {
-            const file = e.target.files[0];
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = function(event) {
-                    currentBase64Image = event.target.result.split(',')[1]; // Get base64 string
-                    imagePreview.src = event.target.result;
-                    imagePreview.classList.remove('hidden');
-                    uploadPlaceholder.classList.add('hidden');
-                };
-                reader.readAsDataURL(file);
-            }
-        });
+        <!-- Wyckoff Diagram -->
+        <div class="wyckoff-container fade-up" style="animation-delay:.2s">
+          <div class="wyckoff-header">
+            <span>Posisi Siklus Wyckoff</span>
+            <span style="font-size:10px;color:var(--text3)" id="wyckoffLabel">—</span>
+          </div>
+          <div class="wyckoff-body">
+            <canvas id="wyckoffCanvas" height="90" style="width:100%;display:block"></canvas>
+          </div>
+        </div>
 
-        // Core Logic: Connect to AI and Calculate
-        analyzeBtn.addEventListener('click', async () => {
-            const apiKey = apiKeyInput.value.trim();
-            
-            if (!apiKey) {
-                alert("Mohon masukkan API Key Google Gemini terlebih dahulu.");
-                return;
-            }
-            if (!currentBase64Image) {
-                alert("Mohon unggah gambar data transaksi (Broker Summary).");
-                return;
-            }
+      </div>
 
-            // UI State
-            resultsDashboard.classList.add('hidden');
-            loadingIndicator.classList.remove('hidden');
-            analyzeBtn.disabled = true;
+      <!-- Tab: Chart -->
+      <div class="tab-content" id="tab-chart">
+        <div class="flow-chart">
+          <div class="flow-chart-header">
+            <span>Distribusi Arus Kas Harian</span>
+            <span style="font-size:10px;color:var(--text3)" id="chartPeriod">—</span>
+          </div>
+          <div class="flow-chart-body">
+            <div class="bar-chart" id="barChartContainer" style="height:120px;display:flex;align-items:flex-end;gap:3px;padding-bottom:22px;position:relative;overflow:hidden"></div>
+            <div style="display:flex;gap:16px;margin-top:8px;font-size:10px;font-family:'Space Mono',monospace;color:var(--text3)">
+              <span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:rgba(0,230,118,0.6);display:inline-block"></span>INFLOW</span>
+              <span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:rgba(255,23,68,0.6);display:inline-block"></span>OUTFLOW</span>
+            </div>
+          </div>
+        </div>
 
-            try {
-                // Endpoint untuk model Vision (Gemini 1.5 Flash direkomendasikan untuk kecepatan & akurasi visi)
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
-                
-                // Prompt Rekayasa Logika AI
-                const promptText = `
-                Bertindaklah sebagai analis kuantitatif pasar saham profesional (VSA - Volume Spread Analysis).
-                Analisis gambar data transaksi saham harian ini. Gambar ini menunjukkan kalender transaksi harian dengan kotak Hijau (Inflow/Kenaikan) dan Merah (Outflow/Penurunan). Ada nilai volume (Lot), Nilai Uang (M untuk Juta, B untuk Miliar), dan Avg (Harga Rata-rata).
-                
-                Tugas Anda:
-                1. Identifikasi dan jumlahkan SELURUH nilai uang pada kotak hijau (Inflow).
-                2. Identifikasi dan jumlahkan SELURUH nilai uang pada kotak merah (Outflow).
-                3. Hitung Net Flow (Total Inflow - Total Outflow).
-                4. Tentukan fase siklus saat ini (Akumulasi, Markup/Pom-pom, Distribusi Puncak, atau Markdown) berdasarkan perbandingan harga awal, lonjakan volume, dan harga akhir.
-                5. Buat paragraf analisis singkat tentang taktik bandar berdasarkan data tersebut.
-                
-                KEMBALIKAN HANYA FORMAT JSON MURNI TANPA MARKDOWN ATAU TEKS LAINNYA.
-                Format Wajib:
-                {
-                    "total_inflow": "Rp ... (format angka yang rapi)",
-                    "total_outflow": "Rp ... (format angka yang rapi)",
-                    "net_flow": "Rp ... (sertakan tanda + atau -)",
-                    "fase_siklus": "Nama Fase Saja",
-                    "analisis": "Penjelasan detail taktik bandar..."
-                }`;
+        <!-- Avg Price Chart placeholder -->
+        <div class="analisis-box" style="border-left-color:var(--cyan)">
+          <span class="analisis-label" style="color:var(--cyan)">◈ Catatan Data Harian</span>
+          <div id="resDataHarian" style="font-size:12px;font-family:'Space Mono',monospace;line-height:2;color:var(--text2)">—</div>
+        </div>
+      </div>
 
-                const requestBody = {
-                    contents: [{
-                        parts: [
-                            { text: promptText },
-                            { inline_data: { mime_type: "image/jpeg", data: currentBase64Image } }
-                        ]
-                    }],
-                    generationConfig: {
-                        temperature: 0.1, // Suhu rendah untuk akurasi data
-                    }
-                };
+      <!-- Tab: Raw Data -->
+      <div class="tab-content" id="tab-data">
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>TANGGAL</th><th>TIPE</th><th>NILAI</th><th>AVG PRICE</th><th>KETERANGAN</th></tr>
+            </thead>
+            <tbody id="dataTableBody"></tbody>
+          </table>
+        </div>
+        <details id="jsonSection">
+          <summary>Lihat Raw JSON Response</summary>
+          <pre id="jsonPre" class="json-pre"></pre>
+        </details>
+      </div>
 
-                const response = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(requestBody)
-                });
+    </div><!-- end dashboard -->
 
-                const data = await response.json();
-                
-                // Parsing Output AI
-                let aiResponseText = data.candidates[0].content.parts[0].text;
-                // Membersihkan backticks markdown jika AI masih mengirimkannya
-                aiResponseText = aiResponseText.replace(/```json/g, '').replace(/```/g, '').trim();
-                const resultObj = JSON.parse(aiResponseText);
+  </div><!-- end right-col -->
+</div>
 
-                // Update Dashboard UI
-                document.getElementById('resInflow').innerText = resultObj.total_inflow;
-                document.getElementById('resOutflow').innerText = resultObj.total_outflow;
-                
-                const netflowEl = document.getElementById('resNetflow');
-                netflowEl.innerText = resultObj.net_flow;
-                netflowEl.className = resultObj.net_flow.includes('-') ? 'text-2xl font-bold text-outflowRed' : 'text-2xl font-bold text-inflowGreen';
+<!-- Toast -->
+<div id="toast"></div>
 
-                document.getElementById('resFase').innerText = resultObj.fase_siklus;
-                document.getElementById('resAnalisis').innerText = resultObj.analisis;
+<script>
+const $ = id => document.getElementById(id);
 
-                // Tampilkan Hasil
-                loadingIndicator.classList.add('hidden');
-                resultsDashboard.classList.remove('hidden');
+let currentBase64 = null, currentMime = 'image/jpeg', lastResult = null;
+const history = JSON.parse(localStorage.getItem('vsa_history') || '[]');
 
-            } catch (error) {
-                console.error("Error analyzing image:", error);
-                alert("Terjadi kesalahan saat memproses gambar. Pastikan API Key valid atau coba lagi.");
-                loadingIndicator.classList.add('hidden');
-            } finally {
-                analyzeBtn.disabled = false;
-            }
-        });
-    </script>
+// FILE UPLOAD
+$('fileInput').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  currentMime = file.type || 'image/jpeg';
+  const reader = new FileReader();
+  reader.onload = ev => {
+    currentBase64 = ev.target.result.split(',')[1];
+    $('imagePreview').src = ev.target.result;
+    $('imagePreview').style.display = 'block';
+    $('previewWrap').style.display = 'block';
+    $('uploadPlaceholder').style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+});
+
+$('removeBtn').addEventListener('click', e => {
+  e.stopPropagation();
+  currentBase64 = null;
+  $('imagePreview').style.display = 'none';
+  $('previewWrap').style.display = 'none';
+  $('uploadPlaceholder').style.display = 'flex';
+  $('fileInput').value = '';
+});
+
+// DRAG & DROP
+const dz = $('dropZone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) {
+    currentMime = file.type;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      currentBase64 = ev.target.result.split(',')[1];
+      $('imagePreview').src = ev.target.result;
+      $('imagePreview').style.display = 'block';
+      $('previewWrap').style.display = 'block';
+      $('uploadPlaceholder').style.display = 'none';
+    };
+    reader.readAsDataURL(file);
+  }
+});
+
+// TABS
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    $('tab-' + t.dataset.tab).classList.add('active');
+  });
+});
+
+// LOADING STEPS
+const steps = [
+  'Menginisialisasi koneksi Gemini...',
+  'Mengirim gambar ke Vision API...',
+  'AI mengekstrak data kotak hijau/merah...',
+  'Menghitung agregat arus kas...',
+  'Menentukan fase siklus Wyckoff...',
+  'Menyusun kesimpulan analisis...',
+  'Memfinalisasi laporan...'
+];
+let stepIdx = 0, stepTimer;
+function startLoadingSteps() {
+  stepIdx = 0; $('loadingStep').textContent = steps[0];
+  let pct = 5; $('loadingBar').style.width = pct + '%';
+  stepTimer = setInterval(() => {
+    stepIdx = Math.min(stepIdx + 1, steps.length - 1);
+    $('loadingStep').textContent = steps[stepIdx];
+    pct = Math.min(pct + 13, 88);
+    $('loadingBar').style.width = pct + '%';
+  }, 900);
+}
+function stopLoadingSteps() {
+  clearInterval(stepTimer);
+  $('loadingBar').style.width = '100%';
+  setTimeout(() => { $('loadingBar').style.width = '0%'; }, 600);
+}
+
+// ANALYZE
+$('analyzeBtn').addEventListener('click', async () => {
+  const apiKey = $('apiKey').value.trim();
+  const model = $('modelSelect').value;
+  if (!apiKey) { toast('⚠ Masukkan API Key Gemini terlebih dahulu!'); return; }
+  if (!currentBase64) { toast('⚠ Mohon upload gambar broker summary!'); return; }
+
+  $('emptyState').style.display = 'none';
+  $('dashboard').style.display = 'none';
+  $('loadingPanel').style.display = 'block';
+  $('analyzeBtn').disabled = true;
+  $('statusDot').classList.add('active');
+  $('statusText').textContent = 'PROCESSING';
+  startLoadingSteps();
+
+  const prompt = `Kamu adalah analis kuantitatif pasar saham Indonesia, ahli VSA (Volume Spread Analysis) dan Wyckoff Market Cycle.
+Analisis gambar kalender transaksi broker summary saham ini dengan cermat.
+
+Gambar menunjukkan data harian: kotak HIJAU = Inflow/Net Buy, kotak MERAH = Outflow/Net Sell.
+Setiap kotak memiliki nilai uang (M = Juta, B = Miliar) dan Avg price.
+
+TUGAS KAMU:
+1. Baca dan ekstrak SEMUA tanggal yang terlihat beserta nilai dan warnanya
+2. Jumlahkan total inflow (semua kotak hijau)
+3. Jumlahkan total outflow (semua kotak merah)  
+4. Hitung net flow = inflow - outflow
+5. Tentukan fase: "AKUMULASI", "MARKUP", "DISTRIBUSI", atau "MARKDOWN"
+6. Hitung risk score 0-100 (0=aman, 100=sangat berbahaya untuk entry)
+7. Tentukan sinyal: entry (BELI/HINDARI/TUNGGU), exit (TP SEKARANG/HOLD/WAIT), tren (BULLISH/BEARISH/SIDEWAYS), kekuatan bandar (KUAT/SEDANG/LEMAH)
+8. Buat analisis naratif detail tentang taktik bandar
+9. Buat rekomendasi tindakan spesifik
+10. Coba ekstrak data harian jika bisa dibaca
+
+KEMBALIKAN HANYA JSON MURNI TANPA BACKTICK MARKDOWN, format persis ini:
+{
+  "total_inflow_raw": 0,
+  "total_outflow_raw": 0,
+  "net_flow_raw": 0,
+  "total_inflow": "Rp X Miliar",
+  "total_outflow": "Rp X Miliar",
+  "net_flow": "+Rp X Miliar",
+  "fase_siklus": "AKUMULASI",
+  "risk_score": 35,
+  "sinyal_entry": "TUNGGU",
+  "sinyal_exit": "HOLD",
+  "tren": "SIDEWAYS",
+  "kekuatan_bandar": "SEDANG",
+  "analisis": "Penjelasan panjang...",
+  "rekomendasi": "Tindakan spesifik yang harus dilakukan trader...",
+  "periode": "Jan 2025",
+  "data_harian": [
+    {"tanggal":"01/01","tipe":"inflow","nilai":"5.2B","avg":"1250","keterangan":"Akumulasi awal"},
+    {"tanggal":"02/01","tipe":"outflow","nilai":"2.1B","avg":"1240","keterangan":"Koreksi minor"}
+  ]
+}`;
+
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+    const body = {
+      contents: [{ parts: [
+        { text: prompt },
+        { inline_data: { mime_type: currentMime, data: currentBase64 } }
+      ]}],
+      generationConfig: { temperature: 0.05, responseMimeType: "application/json" }
+    };
+
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const data = await res.json();
+
+    if (!res.ok) throw new Error(data.error?.message || 'API Error: ' + res.status);
+
+    let txt = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    txt = txt.replace(/```json/g,'').replace(/```/g,'').trim();
+    const r = JSON.parse(txt);
+    lastResult = r;
+
+    stopLoadingSteps();
+    renderDashboard(r);
+    addHistory(r);
+
+    $('loadingPanel').style.display = 'none';
+    $('dashboard').style.display = 'block';
+    $('statusText').textContent = 'SELESAI';
+    setTimeout(()=>{ $('statusDot').classList.remove('active'); $('statusText').textContent='STANDBY'; }, 3000);
+    toast('✓ Analisis berhasil!');
+
+  } catch(err) {
+    stopLoadingSteps();
+    $('loadingPanel').style.display = 'none';
+    $('emptyState').style.display = 'block';
+    $('statusDot').classList.remove('active');
+    $('statusText').textContent = 'ERROR';
+    toast('✗ Error: ' + err.message);
+    console.error(err);
+  } finally {
+    $('analyzeBtn').disabled = false;
+  }
+});
+
+function renderDashboard(r) {
+  // Metrics
+  $('resInflow').textContent = r.total_inflow || '—';
+  $('resOutflow').textContent = r.total_outflow || '—';
+  $('resNetflow').textContent = r.net_flow || '—';
+
+  // Net flow color
+  const nf = r.net_flow || '';
+  const nfEl = $('resNetflow');
+  if (nf.includes('+')) { nfEl.style.color='var(--green)'; nfEl.style.textShadow='0 0 20px rgba(0,230,118,0.4)'; $('resNetflowLabel').textContent='NET POSITIF ↑'; }
+  else if (nf.includes('-')) { nfEl.style.color='var(--red)'; nfEl.style.textShadow='0 0 20px rgba(255,23,68,0.4)'; $('resNetflowLabel').textContent='NET NEGATIF ↓'; }
+  else { nfEl.style.color='var(--white)'; $('resNetflowLabel').textContent='—'; }
+
+  // Inflow / Outflow labels
+  const inf = r.total_inflow_raw || 0, outf = r.total_outflow_raw || 0;
+  const total = inf + outf;
+  if (total > 0) {
+    $('resInflowPct').textContent = ((inf/total)*100).toFixed(1) + '% dari total volume';
+    $('resOutflowPct').textContent = ((outf/total)*100).toFixed(1) + '% dari total volume';
+  }
+
+  // Fase badge
+  const fase = (r.fase_siklus || 'unknown').toUpperCase();
+  const faseMap = {
+    'AKUMULASI': 'akumulasi', 'MARKUP': 'markup', 'DISTRIBUSI': 'distribusi', 'MARKDOWN': 'markdown'
+  };
+  const fc = faseMap[fase] || 'unknown';
+  const fb = $('resFaseBadge');
+  fb.className = 'fase-badge ' + fc;
+  $('resFaseDot').className = 'fase-dot ' + fc;
+  $('resFaseTxt').textContent = fase;
+
+  // Risk meter
+  const risk = Math.min(100, Math.max(0, r.risk_score || 0));
+  const riskBar = $('riskBar');
+  setTimeout(() => { riskBar.style.width = risk + '%'; }, 100);
+  if (risk < 35) { riskBar.style.background = 'linear-gradient(90deg,var(--green2),var(--green))'; $('riskDesc').textContent = `Skor Risiko: ${risk}/100 — Kondisi relatif aman`; }
+  else if (risk < 65) { riskBar.style.background = 'linear-gradient(90deg,#E65100,var(--yellow))'; $('riskDesc').textContent = `Skor Risiko: ${risk}/100 — Waspadai potensi distribusi`; }
+  else { riskBar.style.background = 'linear-gradient(90deg,var(--red2),var(--red))'; $('riskDesc').textContent = `Skor Risiko: ${risk}/100 — BAHAYA TINGGI! Potensi dump besar`; }
+
+  // Signals
+  setSignal('sigEntry', r.sinyal_entry);
+  setSignal('sigExit', r.sinyal_exit);
+  setSignal('sigTren', r.tren);
+  setSignal('sigBandar', r.kekuatan_bandar);
+
+  // Analisis
+  $('resAnalisis').textContent = r.analisis || '—';
+  $('resRekomendasi').textContent = r.rekomendasi || '—';
+  $('chartPeriod').textContent = r.periode || '—';
+  $('wyckoffLabel').textContent = fase;
+
+  // Data harian
+  renderBarChart(r.data_harian || []);
+  renderTable(r.data_harian || []);
+  renderDataHarian(r.data_harian || []);
+
+  // Wyckoff diagram
+  renderWyckoff(fc);
+
+  // JSON
+  $('jsonPre').textContent = JSON.stringify(r, null, 2);
+  $('jsonSection').style.display = 'block';
+}
+
+function setSignal(id, val) {
+  const el = $(id);
+  const v = (val || '—').toUpperCase();
+  el.textContent = v;
+  el.className = 'signal-badge ';
+  if (['BELI','BULLISH','KUAT','TP SEKARANG'].includes(v)) el.className += 'buy';
+  else if (['HINDARI','BEARISH','MARKDOWN','JUAL'].includes(v)) el.className += 'sell';
+  else if (['TUNGGU','SIDEWAYS','WAIT','SEDANG'].includes(v)) el.className += 'wait';
+  else el.className += 'neutral';
+}
+
+function renderBarChart(data) {
+  const container = $('barChartContainer');
+  container.innerHTML = '';
+  if (!data.length) { container.innerHTML='<div style="color:var(--text3);font-size:11px;font-family:Space Mono,monospace;padding:10px">Tidak ada data harian terstruktur</div>'; return; }
+  const maxVal = Math.max(...data.map(d => parseFloat(d.nilai) || 0)) || 1;
+  data.forEach(d => {
+    const v = parseFloat(d.nilai) || 0;
+    const pct = Math.max(4, (v / maxVal) * 88);
+    const isIn = d.tipe === 'inflow';
+    const bar = document.createElement('div');
+    bar.className = 'bar ' + (isIn ? 'inflow' : 'outflow');
+    bar.style.height = pct + '%';
+    bar.innerHTML = `<div class="bar-tooltip">${d.nilai}</div><div class="bar-label">${(d.tanggal||'').slice(-5)}</div>`;
+    container.appendChild(bar);
+  });
+}
+
+function renderTable(data) {
+  const tbody = $('dataTableBody');
+  tbody.innerHTML = '';
+  if (!data.length) { tbody.innerHTML = '<tr><td colspan="5" style="color:var(--text3);font-size:11px;text-align:center;padding:20px">Tidak ada data harian yang berhasil diekstrak</td></tr>'; return; }
+  data.forEach(d => {
+    const isIn = d.tipe === 'inflow';
+    tbody.innerHTML += `<tr>
+      <td class="td-muted">${d.tanggal||'—'}</td>
+      <td><span class="${isIn?'td-green':'td-red'}" style="font-weight:600">${isIn?'▲ INFLOW':'▼ OUTFLOW'}</span></td>
+      <td class="${isIn?'td-green':'td-red'} td-white" style="font-weight:600">${d.nilai||'—'}</td>
+      <td class="td-muted">${d.avg||'—'}</td>
+      <td class="td-muted">${d.keterangan||'—'}</td>
+    </tr>`;
+  });
+}
+
+function renderDataHarian(data) {
+  if (!data.length) { $('resDataHarian').textContent = 'Tidak ada data harian yang berhasil diekstrak dari gambar.'; return; }
+  let txt = '';
+  data.slice(0, 10).forEach(d => {
+    const isIn = d.tipe === 'inflow';
+    txt += `${d.tanggal} → ${isIn ? '▲' : '▼'} ${d.nilai} @ ${d.avg || '—'}\n`;
+  });
+  if (data.length > 10) txt += `... dan ${data.length - 10} data lainnya`;
+  $('resDataHarian').textContent = txt;
+}
+
+function renderWyckoff(fase) {
+  const canvas = $('wyckoffCanvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.offsetWidth * window.devicePixelRatio || 600;
+  canvas.height = 90 * window.devicePixelRatio || 90;
+  ctx.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1);
+  const W = canvas.offsetWidth || 600, H = 90;
+  ctx.clearRect(0, 0, W, H);
+
+  // Draw Wyckoff curve
+  const points = [
+    [0,.7],[.12,.6],[.25,.55],[.3,.5],[.35,.52],[.4,.48],[.42,.5],
+    [.5,.3],[.6,.1],[.65,.08],[.7,.15],[.72,.12],[.75,.05],[.78,.18],
+    [.82,.3],[.88,.45],[.92,.55],[.96,.65],[1,.75]
+  ];
+
+  ctx.beginPath();
+  points.forEach(([x,y],i) => {
+    const px = x * W, py = y * H * 0.85 + 4;
+    i === 0 ? ctx.moveTo(px,py) : ctx.lineTo(px,py);
+  });
+  ctx.strokeStyle = 'rgba(33,150,243,0.25)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Phase labels
+  const phases = [
+    { label: 'AKUMULASI', x: 0.15, active: fase === 'akumulasi' },
+    { label: 'MARKUP', x: 0.55, active: fase === 'markup' },
+    { label: 'DISTRIBUSI', x: 0.75, active: fase === 'distribusi' },
+    { label: 'MARKDOWN', x: 0.92, active: fase === 'markdown' },
+  ];
+  const colors = { akumulasi: '#64B5F6', markup: '#FFD600', distribusi: '#FFA726', markdown: '#FF5252' };
+  const activeColor = colors[fase] || '#3B82F6';
+
+  phases.forEach(p => {
+    ctx.font = `${p.active ? 700 : 400} 9px 'Space Mono'`;
+    ctx.fillStyle = p.active ? activeColor : 'rgba(100,120,140,0.5)';
+    ctx.textAlign = 'center';
+    const px = p.x * W;
+    ctx.fillText(p.label, px, H - 4);
+    if (p.active) {
+      const pt = points[Math.round(p.x * (points.length-1))];
+      ctx.beginPath();
+      ctx.arc(pt[0]*W, pt[1]*H*0.85+4, 5, 0, Math.PI*2);
+      ctx.fillStyle = activeColor;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(pt[0]*W, pt[1]*H*0.85+4, 9, 0, Math.PI*2);
+      ctx.strokeStyle = activeColor + '66';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  });
+}
+
+// HISTORY
+function addHistory(r) {
+  const entry = {
+    id: Date.now(),
+    fase: r.fase_siklus,
+    inflow: r.total_inflow,
+    outflow: r.total_outflow,
+    net: r.net_flow,
+    risk: r.risk_score,
+    time: new Date().toLocaleString('id-ID', { hour:'2-digit', minute:'2-digit', day:'2-digit', month:'short' }),
+    data: r
+  };
+  history.unshift(entry);
+  if (history.length > 10) history.pop();
+  localStorage.setItem('vsa_history', JSON.stringify(history));
+  renderHistory();
+}
+
+function renderHistory() {
+  const list = $('historyList');
+  if (!history.length) { list.innerHTML = '<div class="empty-history">Belum ada riwayat analisis</div>'; return; }
+  const faseColors = { AKUMULASI:'#64B5F6', MARKUP:'#FFD600', DISTRIBUSI:'#FFA726', MARKDOWN:'#FF5252' };
+  list.innerHTML = history.map(h => `
+    <div class="history-item" onclick="loadHistory(${h.id})">
+      <div>
+        <span class="h-fase" style="background:rgba(255,255,255,0.05);color:${faseColors[h.fase]||'#888'}">${h.fase}</span>
+        <div style="color:var(--text3);font-size:9px;margin-top:3px">${h.net}</div>
+      </div>
+      <span class="h-time">${h.time}</span>
+    </div>`).join('');
+}
+
+function loadHistory(id) {
+  const entry = history.find(h => h.id === id);
+  if (!entry) return;
+  lastResult = entry.data;
+  $('emptyState').style.display = 'none';
+  $('loadingPanel').style.display = 'none';
+  $('dashboard').style.display = 'block';
+  renderDashboard(entry.data);
+  toast('◈ Riwayat dimuat');
+}
+
+function clearHistory() {
+  history.length = 0;
+  localStorage.removeItem('vsa_history');
+  renderHistory();
+  toast('✓ Riwayat dihapus');
+}
+
+// UTILS
+function copyAnalysis() {
+  if (!lastResult) return;
+  const txt = `VSA VISION TERMINAL — ANALISIS BANDAR\n${'='.repeat(40)}\nFase: ${lastResult.fase_siklus}\nInflow: ${lastResult.total_inflow}\nOutflow: ${lastResult.total_outflow}\nNet Flow: ${lastResult.net_flow}\nRisk Score: ${lastResult.risk_score}/100\n\n${lastResult.analisis}\n\nRekomendasi:\n${lastResult.rekomendasi}`;
+  navigator.clipboard.writeText(txt).then(() => toast('✓ Analisis disalin ke clipboard!'));
+}
+
+function exportJSON() {
+  if (!lastResult) return;
+  const blob = new Blob([JSON.stringify(lastResult, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'vsa-analysis-' + Date.now() + '.json'; a.click();
+  toast('↓ JSON berhasil diexport!');
+}
+
+function shareReport() {
+  if (!lastResult) return;
+  const txt = `📊 VSA Analysis: ${lastResult.fase_siklus} | Net Flow: ${lastResult.net_flow} | Risk: ${lastResult.risk_score}/100`;
+  if (navigator.share) navigator.share({ title: 'VSA Vision Terminal', text: txt });
+  else { navigator.clipboard.writeText(txt); toast('✓ Ringkasan disalin!'); }
+}
+
+function toast(msg, dur = 3000) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), dur);
+}
+
+// API Key persistence
+const savedKey = localStorage.getItem('vsa_apikey');
+if (savedKey) $('apiKey').value = savedKey;
+$('apiKey').addEventListener('blur', () => localStorage.setItem('vsa_apikey', $('apiKey').value));
+
+// Init
+renderHistory();
+</script>
 </body>
 </html>
