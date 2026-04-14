@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VSA Vision Terminal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        darkBg: '#0F172A',
+                        darkCard: '#1E293B',
+                        brandBlue: '#3B82F6',
+                        inflowGreen: '#10B981',
+                        outflowRed: '#EF4444'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar for Terminal feel */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0F172A; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        .glass-panel { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); }
+    </style>
+</head>
+<body class="bg-darkBg text-slate-300 font-sans min-h-screen flex flex-col antialiased">
+
+    <header class="glass-panel border-b border-slate-700 p-4 sticky top-0 z-10">
+        <div class="max-w-6xl mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold text-white flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-brandBlue animate-pulse"></span>
+                VSA Vision Terminal
+            </h1>
+            <div class="flex items-center gap-3">
+                <input type="password" id="apiKey" placeholder="Masukkan Gemini API Key..." class="bg-slate-800 border border-slate-600 rounded px-3 py-1.5 text-sm text-white focus:outline-none focus:border-brandBlue transition" w-64>
+                <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-xs text-brandBlue hover:underline">Get Key</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-6xl mx-auto w-full p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <div class="lg:col-span-1 space-y-4">
+            <div class="glass-panel rounded-xl p-5 shadow-lg">
+                <h2 class="text-sm font-semibold text-slate-400 mb-3 uppercase tracking-wider">Input Data Transaksi</h2>
+                
+                <div id="dropZone" class="border-2 border-dashed border-slate-600 rounded-lg p-8 text-center cursor-pointer hover:border-brandBlue hover:bg-slate-800/50 transition relative overflow-hidden">
+                    <input type="file" id="fileInput" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" accept="image/*">
+                    <div id="uploadPlaceholder">
+                        <svg class="mx-auto h-10 w-10 text-slate-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                        <p class="text-sm font-medium">Klik atau Tarik Gambar ke sini</p>
+                        <p class="text-xs text-slate-500 mt-1">Format Broker Summary (PNG, JPG)</p>
+                    </div>
+                    <img id="imagePreview" class="hidden w-full h-auto rounded shadow-md object-contain max-h-64 mx-auto" />
+                </div>
+
+                <button id="analyzeBtn" class="w-full mt-4 bg-brandBlue hover:bg-blue-600 text-white font-medium py-2.5 rounded shadow-lg transition flex justify-center items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                    Analisis Siklus Bandar
+                </button>
+            </div>
+        </div>
+
+        <div class="lg:col-span-2 space-y-6">
+            
+            <div id="loadingIndicator" class="hidden glass-panel rounded-xl p-8 flex flex-col items-center justify-center space-y-4 animate-pulse h-full">
+                <div class="w-12 h-12 border-4 border-slate-600 border-t-brandBlue rounded-full animate-spin"></div>
+                <p class="text-slate-400 font-mono text-sm">AI sedang mengekstrak dan menghitung data piksel...</p>
+            </div>
+
+            <div id="resultsDashboard" class="hidden space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="glass-panel p-5 rounded-xl border-t-4 border-t-inflowGreen shadow-lg">
+                        <p class="text-xs text-slate-400 font-semibold mb-1">TOTAL INFLOW (RITEL FOMO)</p>
+                        <h3 id="resInflow" class="text-2xl font-bold text-inflowGreen">Rp 0</h3>
+                    </div>
+                    <div class="glass-panel p-5 rounded-xl border-t-4 border-t-outflowRed shadow-lg">
+                        <p class="text-xs text-slate-400 font-semibold mb-1">TOTAL OUTFLOW (DISTRIBUSI)</p>
+                        <h3 id="resOutflow" class="text-2xl font-bold text-outflowRed">Rp 0</h3>
+                    </div>
+                    <div class="glass-panel p-5 rounded-xl shadow-lg border border-slate-700">
+                        <p class="text-xs text-slate-400 font-semibold mb-1">NET FLOW</p>
+                        <h3 id="resNetflow" class="text-2xl font-bold text-white">Rp 0</h3>
+                    </div>
+                </div>
+
+                <div class="glass-panel p-6 rounded-xl shadow-lg">
+                    <h2 class="text-lg font-bold text-white mb-4 border-b border-slate-700 pb-2">Kesimpulan Algoritma AI</h2>
+                    <div class="space-y-4">
+                        <div>
+                            <span class="text-sm text-slate-400 block mb-1">Fase Siklus Terdeteksi:</span>
+                            <span id="resFase" class="px-3 py-1 rounded bg-slate-800 text-brandBlue font-mono font-bold border border-slate-600">MENUNGGU DATA...</span>
+                        </div>
+                        <div class="bg-slate-800/50 p-4 rounded text-sm text-slate-300 leading-relaxed font-mono border border-slate-700">
+                            <p id="resAnalisis">Analisis komprehensif akan muncul di sini setelah gambar diproses.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const imagePreview = document.getElementById('imagePreview');
+        const uploadPlaceholder = document.getElementById('uploadPlaceholder');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const apiKeyInput = document.getElementById('apiKey');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const resultsDashboard = document.getElementById('resultsDashboard');
+
+        let currentBase64Image = null;
+
+        // Handle Image Upload
+        fileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    currentBase64Image = event.target.result.split(',')[1]; // Get base64 string
+                    imagePreview.src = event.target.result;
+                    imagePreview.classList.remove('hidden');
+                    uploadPlaceholder.classList.add('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Core Logic: Connect to AI and Calculate
+        analyzeBtn.addEventListener('click', async () => {
+            const apiKey = apiKeyInput.value.trim();
+            
+            if (!apiKey) {
+                alert("Mohon masukkan API Key Google Gemini terlebih dahulu.");
+                return;
+            }
+            if (!currentBase64Image) {
+                alert("Mohon unggah gambar data transaksi (Broker Summary).");
+                return;
+            }
+
+            // UI State
+            resultsDashboard.classList.add('hidden');
+            loadingIndicator.classList.remove('hidden');
+            analyzeBtn.disabled = true;
+
+            try {
+                // Endpoint untuk model Vision (Gemini 1.5 Flash direkomendasikan untuk kecepatan & akurasi visi)
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+                
+                // Prompt Rekayasa Logika AI
+                const promptText = `
+                Bertindaklah sebagai analis kuantitatif pasar saham profesional (VSA - Volume Spread Analysis).
+                Analisis gambar data transaksi saham harian ini. Gambar ini menunjukkan kalender transaksi harian dengan kotak Hijau (Inflow/Kenaikan) dan Merah (Outflow/Penurunan). Ada nilai volume (Lot), Nilai Uang (M untuk Juta, B untuk Miliar), dan Avg (Harga Rata-rata).
+                
+                Tugas Anda:
+                1. Identifikasi dan jumlahkan SELURUH nilai uang pada kotak hijau (Inflow).
+                2. Identifikasi dan jumlahkan SELURUH nilai uang pada kotak merah (Outflow).
+                3. Hitung Net Flow (Total Inflow - Total Outflow).
+                4. Tentukan fase siklus saat ini (Akumulasi, Markup/Pom-pom, Distribusi Puncak, atau Markdown) berdasarkan perbandingan harga awal, lonjakan volume, dan harga akhir.
+                5. Buat paragraf analisis singkat tentang taktik bandar berdasarkan data tersebut.
+                
+                KEMBALIKAN HANYA FORMAT JSON MURNI TANPA MARKDOWN ATAU TEKS LAINNYA.
+                Format Wajib:
+                {
+                    "total_inflow": "Rp ... (format angka yang rapi)",
+                    "total_outflow": "Rp ... (format angka yang rapi)",
+                    "net_flow": "Rp ... (sertakan tanda + atau -)",
+                    "fase_siklus": "Nama Fase Saja",
+                    "analisis": "Penjelasan detail taktik bandar..."
+                }`;
+
+                const requestBody = {
+                    contents: [{
+                        parts: [
+                            { text: promptText },
+                            { inline_data: { mime_type: "image/jpeg", data: currentBase64Image } }
+                        ]
+                    }],
+                    generationConfig: {
+                        temperature: 0.1, // Suhu rendah untuk akurasi data
+                    }
+                };
+
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(requestBody)
+                });
+
+                const data = await response.json();
+                
+                // Parsing Output AI
+                let aiResponseText = data.candidates[0].content.parts[0].text;
+                // Membersihkan backticks markdown jika AI masih mengirimkannya
+                aiResponseText = aiResponseText.replace(/```json/g, '').replace(/```/g, '').trim();
+                const resultObj = JSON.parse(aiResponseText);
+
+                // Update Dashboard UI
+                document.getElementById('resInflow').innerText = resultObj.total_inflow;
+                document.getElementById('resOutflow').innerText = resultObj.total_outflow;
+                
+                const netflowEl = document.getElementById('resNetflow');
+                netflowEl.innerText = resultObj.net_flow;
+                netflowEl.className = resultObj.net_flow.includes('-') ? 'text-2xl font-bold text-outflowRed' : 'text-2xl font-bold text-inflowGreen';
+
+                document.getElementById('resFase').innerText = resultObj.fase_siklus;
+                document.getElementById('resAnalisis').innerText = resultObj.analisis;
+
+                // Tampilkan Hasil
+                loadingIndicator.classList.add('hidden');
+                resultsDashboard.classList.remove('hidden');
+
+            } catch (error) {
+                console.error("Error analyzing image:", error);
+                alert("Terjadi kesalahan saat memproses gambar. Pastikan API Key valid atau coba lagi.");
+                loadingIndicator.classList.add('hidden');
+            } finally {
+                analyzeBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
